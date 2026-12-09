@@ -1,5 +1,5 @@
 import Data.Char (isSpace)
-import Data.List (dropWhileEnd)
+import Data.List (dropWhileEnd, sortOn)
 
 decode :: Char -> Int
 decode c = case c of
@@ -15,17 +15,26 @@ wrap i = case i `mod` 6 of
   0 -> 6
   other -> other
 
-run :: String -> Int
-run program = foldl advance 0 program
+advance :: Int -> Int -> Int
+advance pos target = pos + step pos target
+
+step :: Int -> Int -> Int
+step pos target = wrap $ target - pos `mod` 6
+
+run :: [Int] -> Int
+run insts = foldl advance 0 insts
+
+rearrange :: [Int] -> [Int]
+rearrange insts = rearranged
   where
-    advance pos inst = pos + step
+    rearranged = rearrangeStep 0 insts
+    rearrangeStep pos [] = []
+    rearrangeStep pos insts = first : rearrangeStep (advance pos first) rest
       where
-        step = wrap $ targetModulo - posModulo
-        posModulo = pos `mod` 6
-        targetModulo = decode inst
+        (first : rest) = sortOn (negate . step pos) insts
 
 main :: IO ()
 main = do
   input <- readFile "input"
-  let program = dropWhileEnd isSpace input
-  print $ run program
+  let insts = decode <$> (dropWhileEnd isSpace) input
+  print $ (run insts, (run . rearrange) insts)
